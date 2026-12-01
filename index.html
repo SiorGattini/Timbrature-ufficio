@@ -37,7 +37,7 @@
       background: var(--bg);
       color: var(--text);
       min-height: 100dvh;
-      padding: 16px 16px 40px;
+      padding: 16px 16px 44px;
       line-height: 1.4;
     }
 
@@ -184,6 +184,7 @@
       align-items: center;
       margin-bottom: 12px;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     .section-title {
@@ -213,6 +214,17 @@
     .tab.active {
       background: var(--surface-2);
       color: var(--text);
+    }
+
+    .month-picker {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      margin-bottom: 10px;
     }
 
     .list {
@@ -290,7 +302,7 @@
       color: #cbd5e1;
       white-space: pre-wrap;
       margin-bottom: 10px;
-      max-height: 220px;
+      max-height: 260px;
       overflow-y: auto;
     }
 
@@ -302,7 +314,7 @@
 
     .btn-secondary {
       flex: 1;
-      min-width: 120px;
+      min-width: 100px;
       background: var(--surface-2);
       border: 1px solid var(--border);
       color: var(--text);
@@ -325,19 +337,35 @@
       padding: 14px 0;
     }
 
-    dialog {
-      margin: auto;
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
       background: var(--surface);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 18px;
-      width: calc(100% - 32px);
+      width: 100%;
       max-width: 400px;
     }
 
-    dialog::backdrop {
-      background: rgba(2, 6, 23, 0.75);
+    .time-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
     }
 
     .form-group {
@@ -359,6 +387,7 @@
       padding: 10px;
       border-radius: 10px;
       font-size: 0.9rem;
+      width: 100%;
     }
 
     .toast {
@@ -398,7 +427,7 @@
         type="text"
         placeholder="Nota attività (es. fatture, archivio, pratiche)..."
       />
-      <button id="punchBtn" class="btn-punch btn-in">Timbra Entrata</button>
+      <button type="button" id="punchBtn" class="btn-punch btn-in">Timbra Entrata</button>
     </section>
 
     <section class="stats-grid">
@@ -424,472 +453,733 @@
       <div class="section-header">
         <span class="section-title">Riepilogo Ore</span>
         <div class="tabs">
-          <button class="tab active" data-view="days">Giorni</button>
-          <button class="tab" data-view="weeks">Settimane</button>
-          <button class="tab" data-view="logs">Timbrature</button>
+          <button type="button" class="tab active" data-view="days">Giorni</button>
+          <button type="button" class="tab" data-view="weeks">Settimane</button>
+          <button type="button" class="tab" data-view="logs">Timbrature</button>
         </div>
       </div>
       <div id="summaryList" class="list"></div>
       <div style="margin-top: 12px;">
-        <button id="addManualBtn" class="btn-secondary" style="width: 100%;">+ Aggiungi turno manuale</button>
+        <button type="button" id="addManualBtn" class="btn-secondary" style="width: 100%;">+ Aggiungi timbratura del giorno</button>
       </div>
     </section>
 
     <section class="card">
       <div class="section-header">
-        <span class="section-title">Report per WhatsApp</span>
+        <span class="section-title">Report Ore</span>
         <div class="tabs">
-          <button class="tab active" data-report="week">Settimana</button>
-          <button class="tab" data-report="month">Mese</button>
+          <button type="button" class="tab active" data-report="week">Settimana</button>
+          <button type="button" class="tab" data-report="month">Mese</button>
         </div>
+      </div>
+      <div id="monthSelectorWrap" style="display: none;">
+        <select id="reportMonthSelect" class="month-picker"></select>
       </div>
       <div id="waPreview" class="wa-box"></div>
       <div class="btn-row">
-        <button id="copyWaBtn" class="btn-secondary primary">Copia per WhatsApp</button>
-        <button id="exportJsonBtn" class="btn-secondary">Backup JSON</button>
+        <button type="button" id="copyWaBtn" class="btn-secondary primary">Copia</button>
+        <button type="button" id="exportJsonBtn" class="btn-secondary">Backup JSON</button>
+        <button type="button" id="importJsonBtn" class="btn-secondary">Importa JSON</button>
+        <input id="importFileInput" type="file" accept=".json,application/json" style="display: none;" />
       </div>
     </section>
   </div>
 
-  <dialog id="editDialog">
-    <form method="dialog" id="editForm">
-      <h3 id="dialogTitle" style="margin-bottom: 12px; font-size: 1rem;">Modifica turno</h3>
-      <input type="hidden" id="editId" />
-      <div class="form-group">
-        <label for="editStart">Entrata</label>
-        <input type="datetime-local" id="editStart" required />
-      </div>
-      <div class="form-group">
-        <label for="editEnd">Uscita</label>
-        <input type="datetime-local" id="editEnd" required />
-      </div>
-      <div class="form-group">
-        <label for="editNote">Nota</label>
-        <input type="text" id="editNote" placeholder="Attività svolta" />
-      </div>
-      <div class="btn-row">
-        <button type="button" id="cancelDialogBtn" class="btn-secondary">Annulla</button>
-        <button type="submit" class="btn-secondary primary">Salva</button>
-      </div>
-    </form>
-  </dialog>
+  <div id="editModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card">
+      <form id="editForm">
+        <h3 id="dialogTitle" style="margin-bottom: 12px; font-size: 1rem;">Timbratura del giorno</h3>
+        <input type="hidden" id="editId" />
+        <div class="form-group">
+          <label for="editDay">Giorno</label>
+          <input type="date" id="editDay" required />
+        </div>
+        <div class="time-pair">
+          <div class="form-group">
+            <label for="editStartTime">Dalle</label>
+            <input type="time" id="editStartTime" required />
+          </div>
+          <div class="form-group">
+            <label for="editEndTime">Alle</label>
+            <input type="time" id="editEndTime" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="editNote">Nota</label>
+          <input type="text" id="editNote" placeholder="Attività svolta" />
+        </div>
+        <div class="btn-row">
+          <button type="button" id="cancelDialogBtn" class="btn-secondary">Annulla</button>
+          <button type="submit" class="btn-secondary primary">Salva</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <div id="toast" class="toast"></div>
 
   <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
-    }
+    (function () {
+      const STORAGE_LOGS = 'timbro_ufficio_logs_v1';
+      const STORAGE_ACTIVE = 'timbro_ufficio_active_v1';
 
-    const STORAGE_LOGS = 'timbro_ufficio_logs_v1';
-    const STORAGE_ACTIVE = 'timbro_ufficio_active_v1';
-
-    let logs = JSON.parse(localStorage.getItem(STORAGE_LOGS) || '[]');
-    let activeSession = JSON.parse(localStorage.getItem(STORAGE_ACTIVE) || 'null');
-    let currentView = 'days';
-    let currentReport = 'week';
-    let timerInterval = null;
-
-    const statusBadge = document.getElementById('statusBadge');
-    const timerDisplay = document.getElementById('timerDisplay');
-    const timerSub = document.getElementById('timerSub');
-    const noteInput = document.getElementById('noteInput');
-    const punchBtn = document.getElementById('punchBtn');
-    const summaryList = document.getElementById('summaryList');
-    const waPreview = document.getElementById('waPreview');
-    const editDialog = document.getElementById('editDialog');
-    const toast = document.getElementById('toast');
-
-    function showToast(msg) {
-      toast.textContent = msg;
-      toast.classList.add('show');
-      setTimeout(() => toast.classList.remove('show'), 2200);
-    }
-
-    function saveState() {
-      localStorage.setItem(STORAGE_LOGS, JSON.stringify(logs));
-      localStorage.setItem(STORAGE_ACTIVE, JSON.stringify(activeSession));
-    }
-
-    function formatDuration(ms) {
-      const totalMins = Math.max(0, Math.floor(ms / 60000));
-      const h = Math.floor(totalMins / 60);
-      const m = totalMins % 60;
-      return `${h}h ${String(m).padStart(2, '0')}m`;
-    }
-
-    function formatDecimalHours(ms) {
-      return (ms / 3600000).toFixed(2).replace('.', ',') + ' h';
-    }
-
-    function formatClock(ms) {
-      const totalSecs = Math.max(0, Math.floor(ms / 1000));
-      const h = String(Math.floor(totalSecs / 3600)).padStart(2, '0');
-      const m = String(Math.floor((totalSecs % 3600) / 60)).padStart(2, '0');
-      const s = String(totalSecs % 60).padStart(2, '0');
-      return `${h}:${m}:${s}`;
-    }
-
-    function toDateKey(ts) {
-      const d = new Date(ts);
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    }
-
-    function formatDateIt(dateKey) {
-      const [y, m, d] = dateKey.split('-').map(Number);
-      const dt = new Date(y, m - 1, d);
-      return dt.toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit', month: '2-digit' });
-    }
-
-    function formatTimeIt(ts) {
-      return new Date(ts).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-    }
-
-    function getStartOfWeek(date) {
-      const d = new Date(date);
-      const day = d.getDay();
-      const diff = (day === 0 ? -6 : 1) - day;
-      d.setDate(d.getDate() + diff);
-      d.setHours(0, 0, 0, 0);
-      return d;
-    }
-
-    function toLocalInputValue(ts) {
-      const d = new Date(ts);
-      const offset = d.getTimezoneOffset() * 60000;
-      return new Date(ts - offset).toISOString().slice(0, 16);
-    }
-
-    function updateTimerUI() {
-      if (activeSession) {
-        const elapsed = Date.now() - activeSession.start;
-        timerDisplay.textContent = formatClock(elapsed);
-        timerSub.textContent = `Entrata alle ${formatTimeIt(activeSession.start)}`;
-        statusBadge.textContent = 'In ufficio';
-        statusBadge.classList.add('active');
-        punchBtn.textContent = 'Timbra Uscita';
-        punchBtn.className = 'btn-punch btn-out';
-        if (document.activeElement !== noteInput) {
-          noteInput.value = activeSession.note || '';
+      function safeReadJson(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
+          return parsed ?? fallback;
+        } catch {
+          return fallback;
         }
-      } else {
-        timerDisplay.textContent = '00:00:00';
-        timerSub.textContent = 'Premi per iniziare il turno';
-        statusBadge.textContent = 'Fuori ufficio';
-        statusBadge.classList.remove('active');
-        punchBtn.textContent = 'Timbra Entrata';
-        punchBtn.className = 'btn-punch btn-in';
       }
-    }
 
-    punchBtn.addEventListener('click', () => {
-      if (!activeSession) {
-        activeSession = {
-          start: Date.now(),
-          note: noteInput.value.trim()
-        };
-        saveState();
-        updateTimerUI();
-        showToast('Entrata timbrata');
-      } else {
-        const end = Date.now();
-        const finalNote = noteInput.value.trim();
-        if (end - activeSession.start >= 10000) {
-          logs.unshift({
-            id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
-            start: activeSession.start,
-            end,
-            note: finalNote
-          });
+      let logs = safeReadJson(STORAGE_LOGS, []);
+      if (!Array.isArray(logs)) logs = [];
+      let activeSession = safeReadJson(STORAGE_ACTIVE, null);
+      let currentView = 'days';
+      let currentReport = 'week';
+      let selectedMonthKey = '';
+
+      const statusBadge = document.getElementById('statusBadge');
+      const timerDisplay = document.getElementById('timerDisplay');
+      const timerSub = document.getElementById('timerSub');
+      const noteInput = document.getElementById('noteInput');
+      const punchBtn = document.getElementById('punchBtn');
+      const summaryList = document.getElementById('summaryList');
+      const waPreview = document.getElementById('waPreview');
+      const editModal = document.getElementById('editModal');
+      const monthSelectorWrap = document.getElementById('monthSelectorWrap');
+      const reportMonthSelect = document.getElementById('reportMonthSelect');
+      const importFileInput = document.getElementById('importFileInput');
+      const toast = document.getElementById('toast');
+
+      function showToast(msg) {
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2200);
+      }
+
+      function openModal() {
+        if (editModal) {
+          editModal.classList.add('open');
+          editModal.setAttribute('aria-hidden', 'false');
+        }
+      }
+
+      function closeModal() {
+        if (editModal) {
+          editModal.classList.remove('open');
+          editModal.setAttribute('aria-hidden', 'true');
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_LOGS, JSON.stringify(logs));
+          localStorage.setItem(STORAGE_ACTIVE, JSON.stringify(activeSession));
+        } catch {
+          showToast('Impossibile salvare nello storage locale');
+        }
+      }
+
+      function formatDuration(ms) {
+        const totalMins = Math.max(0, Math.round(ms / 60000));
+        const h = Math.floor(totalMins / 60);
+        const m = totalMins % 60;
+        return `${h}h ${String(m).padStart(2, '0')}m`;
+      }
+
+      function formatDecimalHours(ms) {
+        return (ms / 3600000).toFixed(2).replace('.', ',') + ' h';
+      }
+
+      function formatClock(ms) {
+        const totalSecs = Math.max(0, Math.floor(ms / 1000));
+        const h = String(Math.floor(totalSecs / 3600)).padStart(2, '0');
+        const m = String(Math.floor((totalSecs % 3600) / 60)).padStart(2, '0');
+        const s = String(totalSecs % 60).padStart(2, '0');
+        return `${h}:${m}:${s}`;
+      }
+
+      function toDateKey(ts) {
+        const d = new Date(ts);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function toMonthKey(ts) {
+        const d = new Date(ts);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      }
+
+      function formatMonthLabel(monthKey) {
+        const [y, m] = monthKey.split('-').map(Number);
+        const dt = new Date(y, m - 1, 1);
+        return dt.toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+      }
+
+      function formatDateIt(dateKey) {
+        const [y, m, d] = dateKey.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        return dt.toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit', month: '2-digit' });
+      }
+
+      function formatTimeIt(ts) {
+        return new Date(ts).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+      }
+
+      function toTimeInputValue(ts) {
+        const d = new Date(ts);
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      }
+
+      function buildTimestampsFromDayAndTimes(dayStr, startTimeStr, endTimeStr) {
+        const [y, m, d] = dayStr.split('-').map(Number);
+        const [sh, sm] = startTimeStr.split(':').map(Number);
+        const [eh, em] = endTimeStr.split(':').map(Number);
+        if ([y, m, d, sh, sm, eh, em].some((v) => Number.isNaN(v))) return null;
+
+        const start = new Date(y, m - 1, d, sh, sm, 0, 0).getTime();
+        let end = new Date(y, m - 1, d, eh, em, 0, 0).getTime();
+        if (end <= start) {
+          end += 86400000;
+        }
+        return { start, end };
+      }
+
+      function getStartOfWeek(date) {
+        const d = new Date(date);
+        const day = d.getDay();
+        const diff = (day === 0 ? -6 : 1) - day;
+        d.setDate(d.getDate() + diff);
+        d.setHours(0, 0, 0, 0);
+        return d;
+      }
+
+      function updateTimerUI() {
+        if (!timerDisplay || !timerSub || !statusBadge || !punchBtn) return;
+        if (activeSession && typeof activeSession.start === 'number') {
+          const elapsed = Date.now() - activeSession.start;
+          timerDisplay.textContent = formatClock(elapsed);
+          timerSub.textContent = `Entrata alle ${formatTimeIt(activeSession.start)}`;
+          statusBadge.textContent = 'In ufficio';
+          statusBadge.classList.add('active');
+          punchBtn.textContent = 'Timbra Uscita';
+          punchBtn.className = 'btn-punch btn-out';
+          if (noteInput && document.activeElement !== noteInput) {
+            noteInput.value = activeSession.note || '';
+          }
         } else {
-          showToast('Turno troppo breve (<10s), annullato');
+          timerDisplay.textContent = '00:00:00';
+          timerSub.textContent = 'Premi per iniziare il turno';
+          statusBadge.textContent = 'Fuori ufficio';
+          statusBadge.classList.remove('active');
+          punchBtn.textContent = 'Timbra Entrata';
+          punchBtn.className = 'btn-punch btn-in';
         }
-        activeSession = null;
-        noteInput.value = '';
-        saveState();
-        renderAll();
-        showToast('Uscita timbrata');
-      }
-    });
-
-    noteInput.addEventListener('input', () => {
-      if (activeSession) {
-        activeSession.note = noteInput.value;
-        saveState();
-      }
-    });
-
-    function computeStats() {
-      const now = new Date();
-      const todayKey = toDateKey(now.getTime());
-      const weekStart = getStartOfWeek(now).getTime();
-      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-
-      let todayMs = 0;
-      let weekMs = 0;
-      let monthMs = 0;
-      const dayTotals = new Map();
-
-      logs.forEach((l) => {
-        const dur = Math.max(0, l.end - l.start);
-        const dk = toDateKey(l.start);
-        dayTotals.set(dk, (dayTotals.get(dk) || 0) + dur);
-        if (dk === todayKey) todayMs += dur;
-        if (l.start >= weekStart) weekMs += dur;
-        if (l.start >= monthStart) monthMs += dur;
-      });
-
-      const totalAllMs = Array.from(dayTotals.values()).reduce((a, b) => a + b, 0);
-      const avgMs = dayTotals.size ? totalAllMs / dayTotals.size : 0;
-
-      document.getElementById('statToday').textContent = formatDuration(todayMs);
-      document.getElementById('statWeek').textContent = formatDuration(weekMs);
-      document.getElementById('statMonth').textContent = formatDuration(monthMs);
-      document.getElementById('statAvg').textContent = formatDuration(avgMs);
-    }
-
-    function renderList() {
-      summaryList.innerHTML = '';
-      if (!logs.length) {
-        summaryList.innerHTML = '<div class="empty">Nessuna timbratura registrata.</div>';
-        return;
       }
 
-      if (currentView === 'days') {
-        const grouped = new Map();
+      function computeStats() {
+        const now = new Date();
+        const todayKey = toDateKey(now.getTime());
+        const weekStart = getStartOfWeek(now).getTime();
+        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+
+        let todayMs = 0;
+        let weekMs = 0;
+        let monthMs = 0;
+        const dayTotals = new Map();
+
         logs.forEach((l) => {
+          const dur = Math.max(0, l.end - l.start);
           const dk = toDateKey(l.start);
-          const cur = grouped.get(dk) || { ms: 0, notes: [] };
-          cur.ms += Math.max(0, l.end - l.start);
-          if (l.note) cur.notes.push(l.note);
-          grouped.set(dk, cur);
+          dayTotals.set(dk, (dayTotals.get(dk) || 0) + dur);
+          if (dk === todayKey) todayMs += dur;
+          if (l.start >= weekStart) weekMs += dur;
+          if (l.start >= monthStart) monthMs += dur;
         });
 
-        Array.from(grouped.entries())
-          .sort((a, b) => b[0].localeCompare(a[0]))
-          .slice(0, 20)
-          .forEach(([dk, info]) => {
-            const row = document.createElement('div');
-            row.className = 'row';
-            row.innerHTML = `
-              <div class="row-main">
-                <span class="row-title">${formatDateIt(dk)}</span>
-                <span class="row-sub">${info.notes.join(' · ') || 'Ufficio'}</span>
-              </div>
-              <div class="row-right">
-                <span class="hours-pill">${formatDuration(info.ms)}</span>
-              </div>
-            `;
-            summaryList.appendChild(row);
+        const totalAllMs = Array.from(dayTotals.values()).reduce((a, b) => a + b, 0);
+        const avgMs = dayTotals.size ? totalAllMs / dayTotals.size : 0;
+
+        const elToday = document.getElementById('statToday');
+        const elWeek = document.getElementById('statWeek');
+        const elMonth = document.getElementById('statMonth');
+        const elAvg = document.getElementById('statAvg');
+        if (elToday) elToday.textContent = formatDuration(todayMs);
+        if (elWeek) elWeek.textContent = formatDuration(weekMs);
+        if (elMonth) elMonth.textContent = formatDuration(monthMs);
+        if (elAvg) elAvg.textContent = formatDuration(avgMs);
+      }
+
+      function renderList() {
+        if (!summaryList) return;
+        summaryList.innerHTML = '';
+        if (!logs.length) {
+          summaryList.innerHTML = '<div class="empty">Nessuna timbratura registrata.</div>';
+          return;
+        }
+
+        if (currentView === 'days') {
+          const grouped = new Map();
+          logs.forEach((l) => {
+            const dk = toDateKey(l.start);
+            const cur = grouped.get(dk) || { ms: 0, notes: [] };
+            cur.ms += Math.max(0, l.end - l.start);
+            if (l.note) cur.notes.push(l.note);
+            grouped.set(dk, cur);
           });
-      } else if (currentView === 'weeks') {
-        const grouped = new Map();
-        logs.forEach((l) => {
-          const ws = getStartOfWeek(l.start);
-          const wk = toDateKey(ws.getTime());
-          const cur = grouped.get(wk) || { ms: 0, days: new Set() };
-          cur.ms += Math.max(0, l.end - l.start);
-          cur.days.add(toDateKey(l.start));
-          grouped.set(wk, cur);
-        });
 
-        Array.from(grouped.entries())
-          .sort((a, b) => b[0].localeCompare(a[0]))
-          .slice(0, 12)
-          .forEach(([wk, info]) => {
-            const row = document.createElement('div');
-            row.className = 'row';
-            row.innerHTML = `
-              <div class="row-main">
-                <span class="row-title">Settimana dal ${formatDateIt(wk)}</span>
-                <span class="row-sub">${info.days.size} giorn${info.days.size === 1 ? 'o' : 'i'} lavorat${info.days.size === 1 ? 'o' : 'i'}</span>
-              </div>
-              <div class="row-right">
-                <span class="hours-pill">${formatDuration(info.ms)}</span>
-              </div>
-            `;
-            summaryList.appendChild(row);
+          Array.from(grouped.entries())
+            .sort((a, b) => b[0].localeCompare(a[0]))
+            .slice(0, 20)
+            .forEach(([dk, info]) => {
+              const row = document.createElement('div');
+              row.className = 'row';
+              row.innerHTML = `
+                <div class="row-main">
+                  <span class="row-title">${formatDateIt(dk)}</span>
+                  <span class="row-sub">${info.notes.join(' · ') || 'Ufficio'}</span>
+                </div>
+                <div class="row-right">
+                  <span class="hours-pill">${formatDuration(info.ms)}</span>
+                </div>
+              `;
+              summaryList.appendChild(row);
+            });
+        } else if (currentView === 'weeks') {
+          const grouped = new Map();
+          logs.forEach((l) => {
+            const ws = getStartOfWeek(l.start);
+            const wk = toDateKey(ws.getTime());
+            const cur = grouped.get(wk) || { ms: 0, days: new Set() };
+            cur.ms += Math.max(0, l.end - l.start);
+            cur.days.add(toDateKey(l.start));
+            grouped.set(wk, cur);
           });
-      } else {
-        logs
-          .slice()
-          .sort((a, b) => b.start - a.start)
-          .slice(0, 30)
-          .forEach((l) => {
-            const row = document.createElement('div');
-            row.className = 'row';
-            row.innerHTML = `
-              <div class="row-main">
-                <span class="row-title">${formatDateIt(toDateKey(l.start))} · ${formatTimeIt(l.start)} - ${formatTimeIt(l.end)}</span>
-                <span class="row-sub">${l.note || 'Nessuna nota'}</span>
-              </div>
-              <div class="row-right">
-                <span class="hours-pill">${formatDuration(l.end - l.start)}</span>
-                <button class="icon-btn" data-edit="${l.id}">Mod</button>
-                <button class="icon-btn danger" data-del="${l.id}">X</button>
-              </div>
-            `;
-            summaryList.appendChild(row);
-          });
-      }
-    }
 
-    function renderWhatsAppReport() {
-      const now = new Date();
-      const startTs =
-        currentReport === 'week'
-          ? getStartOfWeek(now).getTime()
-          : new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-
-      const filtered = logs
-        .filter((l) => l.start >= startTs)
-        .sort((a, b) => a.start - b.start);
-
-      const title =
-        currentReport === 'week'
-          ? `Riepilogo ore ufficio (settimana dal ${formatDateIt(toDateKey(startTs))})`
-          : `Riepilogo ore ufficio (${now.toLocaleDateString('it-IT', { month: 'long', year: 'numeric' })})`;
-
-      if (!filtered.length) {
-        waPreview.textContent = `${title}\nNessuna ora registrata nel periodo.`;
-        return;
+          Array.from(grouped.entries())
+            .sort((a, b) => b[0].localeCompare(a[0]))
+            .slice(0, 12)
+            .forEach(([wk, info]) => {
+              const row = document.createElement('div');
+              row.className = 'row';
+              row.innerHTML = `
+                <div class="row-main">
+                  <span class="row-title">Settimana dal ${formatDateIt(wk)}</span>
+                  <span class="row-sub">${info.days.size} giorn${info.days.size === 1 ? 'o' : 'i'} lavorat${info.days.size === 1 ? 'o' : 'i'}</span>
+                </div>
+                <div class="row-right">
+                  <span class="hours-pill">${formatDuration(info.ms)}</span>
+                </div>
+              `;
+              summaryList.appendChild(row);
+            });
+        } else {
+          logs
+            .slice()
+            .sort((a, b) => b.start - a.start)
+            .slice(0, 30)
+            .forEach((l) => {
+              const row = document.createElement('div');
+              row.className = 'row';
+              row.innerHTML = `
+                <div class="row-main">
+                  <span class="row-title">${formatDateIt(toDateKey(l.start))} · ${formatTimeIt(l.start)} - ${formatTimeIt(l.end)}</span>
+                  <span class="row-sub">${l.note || 'Nessuna nota'}</span>
+                </div>
+                <div class="row-right">
+                  <span class="hours-pill">${formatDuration(l.end - l.start)}</span>
+                  <button type="button" class="icon-btn" data-edit="${l.id}">Mod</button>
+                  <button type="button" class="icon-btn danger" data-del="${l.id}">X</button>
+                </div>
+              `;
+              summaryList.appendChild(row);
+            });
+        }
       }
 
-      const byDay = new Map();
-      let totalMs = 0;
-      filtered.forEach((l) => {
-        const dur = Math.max(0, l.end - l.start);
-        totalMs += dur;
-        const dk = toDateKey(l.start);
-        const cur = byDay.get(dk) || { ms: 0, notes: [] };
-        cur.ms += dur;
-        if (l.note) cur.notes.push(l.note);
-        byDay.set(dk, cur);
-      });
+      function syncMonthSelector() {
+        if (!reportMonthSelect) return;
+        const monthSet = new Set(logs.map((l) => toMonthKey(l.start)));
+        const now = new Date();
+        const currentMK = toMonthKey(now.getTime());
+        const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+        const prevMK = toMonthKey(prevDate.getTime());
 
-      const lines = [title, ''];
-      byDay.forEach((info, dk) => {
-        const notePart = info.notes.length ? ` (${info.notes.join(', ')})` : '';
-        lines.push(`• ${formatDateIt(dk)}: ${formatDuration(info.ms)}${notePart}`);
-      });
-      lines.push('');
-      lines.push(`Totale: ${formatDuration(totalMs)} (${formatDecimalHours(totalMs)})`);
+        monthSet.add(currentMK);
+        monthSet.add(prevMK);
 
-      waPreview.textContent = lines.join('\n');
-    }
+        const sortedMonths = Array.from(monthSet).sort((a, b) => b.localeCompare(a));
+        if (!selectedMonthKey || !sortedMonths.includes(selectedMonthKey)) {
+          selectedMonthKey = now.getDate() <= 7 && logs.some((l) => toMonthKey(l.start) === prevMK)
+            ? prevMK
+            : currentMK;
+        }
 
-    function renderAll() {
-      updateTimerUI();
-      computeStats();
-      renderList();
-      renderWhatsAppReport();
-    }
-
-    document.querySelectorAll('[data-view]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('[data-view]').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        currentView = btn.dataset.view;
-        renderList();
-      });
-    });
-
-    document.querySelectorAll('[data-report]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('[data-report]').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        currentReport = btn.dataset.report;
-        renderWhatsAppReport();
-      });
-    });
-
-    summaryList.addEventListener('click', (e) => {
-      const delId = e.target.dataset.del;
-      const editId = e.target.dataset.edit;
-      if (delId) {
-        logs = logs.filter((l) => l.id !== delId);
-        saveState();
-        renderAll();
-        showToast('Turno eliminato');
-      } else if (editId) {
-        const item = logs.find((l) => l.id === editId);
-        if (!item) return;
-        document.getElementById('dialogTitle').textContent = 'Modifica turno';
-        document.getElementById('editId').value = item.id;
-        document.getElementById('editStart').value = toLocalInputValue(item.start);
-        document.getElementById('editEnd').value = toLocalInputValue(item.end);
-        document.getElementById('editNote').value = item.note || '';
-        editDialog.showModal();
-      }
-    });
-
-    document.getElementById('addManualBtn').addEventListener('click', () => {
-      const now = Date.now();
-      document.getElementById('dialogTitle').textContent = 'Nuovo turno manuale';
-      document.getElementById('editId').value = '';
-      document.getElementById('editStart').value = toLocalInputValue(now - 3600000);
-      document.getElementById('editEnd').value = toLocalInputValue(now);
-      document.getElementById('editNote').value = '';
-      editDialog.showModal();
-    });
-
-    document.getElementById('cancelDialogBtn').addEventListener('click', () => editDialog.close());
-
-    document.getElementById('editForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const id = document.getElementById('editId').value;
-      const start = new Date(document.getElementById('editStart').value).getTime();
-      const end = new Date(document.getElementById('editEnd').value).getTime();
-      const note = document.getElementById('editNote').value.trim();
-
-      if (isNaN(start) || isNaN(end) || end <= start) {
-        showToast('Controlla gli orari inseriti');
-        return;
-      }
-
-      if (id) {
-        const idx = logs.findIndex((l) => l.id === id);
-        if (idx !== -1) logs[idx] = { ...logs[idx], start, end, note };
-      } else {
-        logs.unshift({
-          id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
-          start,
-          end,
-          note
+        reportMonthSelect.innerHTML = '';
+        sortedMonths.forEach((mk) => {
+          const opt = document.createElement('option');
+          opt.value = mk;
+          opt.textContent = formatMonthLabel(mk).charAt(0).toUpperCase() + formatMonthLabel(mk).slice(1);
+          if (mk === selectedMonthKey) opt.selected = true;
+          reportMonthSelect.appendChild(opt);
         });
       }
 
-      saveState();
-      editDialog.close();
+      function renderWhatsAppReport() {
+        if (!waPreview) return;
+        syncMonthSelector();
+        if (monthSelectorWrap) {
+          monthSelectorWrap.style.display = currentReport === 'month' ? 'block' : 'none';
+        }
+
+        if (currentReport === 'week') {
+          const now = new Date();
+          const startTs = getStartOfWeek(now).getTime();
+          const filtered = logs
+            .filter((l) => l.start >= startTs)
+            .sort((a, b) => a.start - b.start);
+
+          const title = `Riepilogo ore ufficio (settimana dal ${formatDateIt(toDateKey(startTs))})`;
+          if (!filtered.length) {
+            waPreview.textContent = `${title}\nNessuna ora registrata questa settimana.`;
+            return;
+          }
+
+          const byDay = new Map();
+          let totalMs = 0;
+          filtered.forEach((l) => {
+            const dur = Math.max(0, l.end - l.start);
+            totalMs += dur;
+            const dk = toDateKey(l.start);
+            const cur = byDay.get(dk) || { ms: 0, notes: [] };
+            cur.ms += dur;
+            if (l.note) cur.notes.push(l.note);
+            byDay.set(dk, cur);
+          });
+
+          const avgDayMs = totalMs / byDay.size;
+          const lines = [title, ''];
+          byDay.forEach((info, dk) => {
+            const notePart = info.notes.length ? ` (${info.notes.join(', ')})` : '';
+            lines.push(`• ${formatDateIt(dk)}: ${formatDuration(info.ms)}${notePart}`);
+          });
+          lines.push('');
+          lines.push(`Totale: ${formatDuration(totalMs)} (${formatDecimalHours(totalMs)})`);
+          lines.push(`Media giornaliera: ${formatDuration(avgDayMs)}`);
+          waPreview.textContent = lines.join('\n');
+          return;
+        }
+
+        const [yearStr, monthStr] = (selectedMonthKey || toMonthKey(Date.now())).split('-');
+        const y = Number(yearStr);
+        const m = Number(monthStr) - 1;
+        const monthStart = new Date(y, m, 1, 0, 0, 0, 0).getTime();
+        const monthEnd = new Date(y, m + 1, 1, 0, 0, 0, 0).getTime();
+
+        const filtered = logs
+          .filter((l) => l.start >= monthStart && l.start < monthEnd)
+          .sort((a, b) => a.start - b.start);
+
+        const monthLabel = formatMonthLabel(selectedMonthKey || toMonthKey(Date.now()));
+        const title = `Riepilogo ore ufficio - ${monthLabel}`;
+
+        if (!filtered.length) {
+          waPreview.textContent = `${title}\nNessuna ora registrata per questo mese.`;
+          return;
+        }
+
+        const byDay = new Map();
+        const byWeek = new Map();
+        let totalMs = 0;
+
+        filtered.forEach((l) => {
+          const dur = Math.max(0, l.end - l.start);
+          totalMs += dur;
+
+          const dk = toDateKey(l.start);
+          const curDay = byDay.get(dk) || { ms: 0, notes: [] };
+          curDay.ms += dur;
+          if (l.note) curDay.notes.push(l.note);
+          byDay.set(dk, curDay);
+
+          const wk = toDateKey(getStartOfWeek(l.start).getTime());
+          byWeek.set(wk, (byWeek.get(wk) || 0) + dur);
+        });
+
+        const avgDayMs = totalMs / byDay.size;
+        const avgWeekMs = totalMs / byWeek.size;
+
+        const lines = [title, ''];
+        byDay.forEach((info, dk) => {
+          const notePart = info.notes.length ? ` (${info.notes.join(', ')})` : '';
+          lines.push(`• ${formatDateIt(dk)}: ${formatDuration(info.ms)}${notePart}`);
+        });
+        lines.push('');
+        lines.push(`Totale mese: ${formatDuration(totalMs)} (${formatDecimalHours(totalMs)})`);
+        lines.push(`Media giornaliera: ${formatDuration(avgDayMs)}`);
+        lines.push(`Media settimanale: ${formatDuration(avgWeekMs)}`);
+
+        waPreview.textContent = lines.join('\n');
+      }
+
+      function renderAll() {
+        try { updateTimerUI(); } catch (e) { console.error(e); }
+        try { computeStats(); } catch (e) { console.error(e); }
+        try { renderList(); } catch (e) { console.error(e); }
+        try { renderWhatsAppReport(); } catch (e) { console.error(e); }
+      }
+
+      if (punchBtn) {
+        punchBtn.addEventListener('click', () => {
+          if (!activeSession) {
+            activeSession = {
+              start: Date.now(),
+              note: noteInput ? noteInput.value.trim() : ''
+            };
+            saveState();
+            renderAll();
+            showToast('Entrata timbrata');
+          } else {
+            const end = Date.now();
+            const finalNote = noteInput ? noteInput.value.trim() : '';
+            if (end - activeSession.start >= 10000) {
+              logs.unshift({
+                id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+                start: activeSession.start,
+                end,
+                note: finalNote
+              });
+              showToast('Uscita timbrata');
+            } else {
+              showToast('Turno troppo breve (<10s), annullato');
+            }
+            activeSession = null;
+            if (noteInput) noteInput.value = '';
+            saveState();
+            renderAll();
+          }
+        });
+      }
+
+      if (noteInput) {
+        noteInput.addEventListener('input', () => {
+          if (activeSession) {
+            activeSession.note = noteInput.value;
+            saveState();
+          }
+        });
+      }
+
+      document.querySelectorAll('[data-view]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-view]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentView = btn.dataset.view;
+          renderList();
+        });
+      });
+
+      document.querySelectorAll('[data-report]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-report]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentReport = btn.dataset.report;
+          renderWhatsAppReport();
+        });
+      });
+
+      if (reportMonthSelect) {
+        reportMonthSelect.addEventListener('change', () => {
+          selectedMonthKey = reportMonthSelect.value;
+          renderWhatsAppReport();
+        });
+      }
+
+      if (summaryList) {
+        summaryList.addEventListener('click', (e) => {
+          const target = e.target.closest('button');
+          if (!target) return;
+          const delId = target.dataset.del;
+          const editId = target.dataset.edit;
+          if (delId) {
+            logs = logs.filter((l) => l.id !== delId);
+            saveState();
+            renderAll();
+            showToast('Turno eliminato');
+          } else if (editId) {
+            const item = logs.find((l) => l.id === editId);
+            if (!item) return;
+            document.getElementById('dialogTitle').textContent = 'Modifica turno';
+            document.getElementById('editId').value = item.id;
+            document.getElementById('editDay').value = toDateKey(item.start);
+            document.getElementById('editStartTime').value = toTimeInputValue(item.start);
+            document.getElementById('editEndTime').value = toTimeInputValue(item.end);
+            document.getElementById('editNote').value = item.note || '';
+            openModal();
+          }
+        });
+      }
+
+      const addManualBtn = document.getElementById('addManualBtn');
+      if (addManualBtn) {
+        addManualBtn.addEventListener('click', () => {
+          const now = Date.now();
+          document.getElementById('dialogTitle').textContent = 'Timbratura del giorno';
+          document.getElementById('editId').value = '';
+          document.getElementById('editDay').value = toDateKey(now);
+          document.getElementById('editStartTime').value = '09:00';
+          document.getElementById('editEndTime').value = '13:00';
+          document.getElementById('editNote').value = '';
+          openModal();
+        });
+      }
+
+      const cancelDialogBtn = document.getElementById('cancelDialogBtn');
+      if (cancelDialogBtn) {
+        cancelDialogBtn.addEventListener('click', closeModal);
+      }
+
+      if (editModal) {
+        editModal.addEventListener('click', (e) => {
+          if (e.target === editModal) closeModal();
+        });
+      }
+
+      const editForm = document.getElementById('editForm');
+      if (editForm) {
+        editForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const id = document.getElementById('editId').value;
+          const dayVal = document.getElementById('editDay').value;
+          const startTimeVal = document.getElementById('editStartTime').value;
+          const endTimeVal = document.getElementById('editEndTime').value;
+          const note = document.getElementById('editNote').value.trim();
+
+          const built = buildTimestampsFromDayAndTimes(dayVal, startTimeVal, endTimeVal);
+          if (!built || built.end <= built.start) {
+            showToast('Controlla giorno e orari inseriti');
+            return;
+          }
+
+          if (id) {
+            const idx = logs.findIndex((l) => l.id === id);
+            if (idx !== -1) logs[idx] = { ...logs[idx], start: built.start, end: built.end, note };
+          } else {
+            logs.unshift({
+              id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+              start: built.start,
+              end: built.end,
+              note
+            });
+          }
+
+          saveState();
+          closeModal();
+          renderAll();
+          showToast('Turno salvato');
+        });
+      }
+
+      const copyWaBtn = document.getElementById('copyWaBtn');
+      if (copyWaBtn) {
+        copyWaBtn.addEventListener('click', async () => {
+          const text = waPreview ? waPreview.textContent : '';
+          try {
+            await navigator.clipboard.writeText(text);
+            showToast('Copiato');
+          } catch {
+            try {
+              const ta = document.createElement('textarea');
+              ta.value = text;
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand('copy');
+              document.body.removeChild(ta);
+              showToast('Copiato');
+            } catch {
+              showToast('Seleziona e copia il testo manualmente');
+            }
+          }
+        });
+      }
+
+      const exportJsonBtn = document.getElementById('exportJsonBtn');
+      if (exportJsonBtn) {
+        exportJsonBtn.addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(logs, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `timbro-ufficio-backup-${toDateKey(Date.now())}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('Backup scaricato');
+        });
+      }
+
+      const importJsonBtn = document.getElementById('importJsonBtn');
+      if (importJsonBtn && importFileInput) {
+        importJsonBtn.addEventListener('click', () => {
+          importFileInput.click();
+        });
+
+        importFileInput.addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          importFileInput.value = '';
+          if (!file) return;
+
+          try {
+            const text = await file.text();
+            const parsed = JSON.parse(text);
+            if (!Array.isArray(parsed)) {
+              showToast('File di backup non valido');
+              return;
+            }
+
+            const existingKeys = new Set(logs.map((l) => `${l.start}_${l.end}`));
+            let added = 0;
+
+            parsed.forEach((item) => {
+              const start = Number(item && item.start);
+              const end = Number(item && item.end);
+              if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return;
+              const key = `${start}_${end}`;
+              if (existingKeys.has(key)) return;
+              existingKeys.add(key);
+              logs.push({
+                id: item.id || (crypto.randomUUID ? crypto.randomUUID() : `${start}_${end}_${Math.random().toString(36).slice(2, 7)}`),
+                start,
+                end,
+                note: typeof item.note === 'string' ? item.note : ''
+              });
+              added += 1;
+            });
+
+            logs.sort((a, b) => b.start - a.start);
+            saveState();
+            renderAll();
+            showToast(added ? `Importati ${added} turni` : 'Nessun nuovo turno da importare');
+          } catch {
+            showToast('Errore durante la lettura del JSON');
+          }
+        });
+      }
+
       renderAll();
-      showToast('Turno salvato');
-    });
 
-    document.getElementById('copyWaBtn').addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(waPreview.textContent);
-        showToast('Copiato per WhatsApp');
-      } catch {
-        showToast('Seleziona e copia il testo manualmente');
+      setInterval(() => {
+        if (activeSession) updateTimerUI();
+      }, 1000);
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
       }
-    });
-
-    document.getElementById('exportJsonBtn').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(logs, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `timbro-ufficio-backup-${toDateKey(Date.now())}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-    });
-
-    renderAll();
-    timerInterval = setInterval(() => {
-      if (activeSession) updateTimerUI();
-    }, 1000);
+    })();
   </script>
 </body>
 </html>
